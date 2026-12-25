@@ -293,12 +293,15 @@ These depend on how the app is meant to work, so a scan can't settle them. For e
 - **MAN-003** Can I press the expensive button past its limit? How to test: Click the action that costs you money (AI call, email, export) many times quickly, and from two tabs at once. Check whether the limit holds on the server.
 - **MAN-004** Logged-out test: no data or paid features reachable. How to test: Open a private window without signing in. Visit every page and API URL you know about, including deep links to user content.
 - **MAN-005** Every endpoint classified as anonymous, user or admin; admin routes verified. How to test: Use the endpoint inventory in this report. For each route, write down who should reach it, then call admin routes as a normal user and as a logged-out visitor.
+- **MAN-036** If the app uses AI: can a prompt make it leak data or take actions? How to test: Ask the AI to ignore its instructions, show its system prompt or another user's data. Then put instructions inside a document or web page it reads, and see whether it follows them. Skip this if the app has no AI features.
+- **MAN-037** If your server fetches URLs that users give it, internal addresses are blocked. How to test: Find features such as link previews, image import or webhooks that users set up. Give each one http://localhost, http://169.254.169.254 and a public URL that redirects to localhost. All should be refused. Skip this if your server never fetches user URLs.
 
 ### Abuse & cost
 
 - **MAN-006** Server-side rate limits on login, sign-up and expensive endpoints. How to test: Send 50 rapid requests to login, sign-up and any AI or email endpoint. Confirm you get blocked, and that per-user limits are stored somewhere users can't edit.
 - **MAN-007** Budget caps and spend alerts on every paid service. How to test: Open the billing settings of each provider (cloud, AI API, email, database) and confirm a hard cap or alert is set.
 - **MAN-009** Payments: button disabled after first click, idempotency keys, fulfilment only after webhook. How to test: Double-click the pay button, then check that only one charge was created. Confirm orders are fulfilled from the payment provider's webhook, not from the success page.
+- **MAN-033** Payment webhooks verify the provider's signature. How to test: Send a made-up 'payment succeeded' request to your webhook URL without a valid signature. It should be rejected and nothing should be unlocked.
 
 ### Auth & data
 
@@ -308,6 +311,7 @@ These depend on how the app is meant to work, so a scan can't settle them. For e
 - **MAN-012** Server-side input validation, length limits, upload type and size limits. How to test: Send an oversized value, a wrong type, and a large or mislabeled file to each form's API. The server should reject them.
 - **MAN-013** Storage buckets private; EXIF stripped from uploaded photos. How to test: Open an uploaded file's URL in a private window. Download an uploaded photo and check it has no GPS location in its metadata.
 - **MAN-017** Automated test proving user B can't read or modify user A's data. How to test: Add a test that signs in as two users and asserts that B's reads and writes of A's records fail. Run it in CI.
+- **MAN-034** Password reset links expire, work once, and don't reveal which emails have accounts. How to test: Request a reset for a real and a made-up email: the message should be identical. Use a real link, then try it again, and try one after its expiry time. Both should fail.
 
 ### Operations
 
@@ -315,6 +319,8 @@ These depend on how the app is meant to work, so a scan can't settle them. For e
 - **MAN-015** Any key ever exposed (chat, screenshot, commit) has been rotated. How to test: List every key you've pasted into a chat, shown in a screenshot or committed. Rotate each one in the provider's dashboard.
 - **MAN-016** Threat model written. How to test: Write one page answering: what are we building, what can go wrong, what are we doing about it, and did we do a good job?
 - **MAN-018** Error tracking and logging with retention; no sensitive data in logs or errors. How to test: Trigger an error and check that it reaches your error tracker, that logs are kept for a set time, and that neither contains passwords, tokens or personal data.
+- **MAN-032** Two-factor login is on for your code, hosting, database, domain and email accounts. How to test: List every account that can change your app or reset its passwords: GitHub, hosting, database, domain registrar, payment provider and your email. Open each one's security settings and confirm two-factor login is on.
+- **MAN-035** You have restored a backup at least once. How to test: Restore your latest backup into a separate, empty project. Check that the tables, rows and uploaded files you expect are there, and write down how long it took.
 
 ### Legal & trust
 
@@ -333,6 +339,7 @@ Common legal and trust problems for apps that take sign-ups or payments. This is
 - **MAN-029** You know whether children use the app, and handle their data accordingly. How to test: Decide whether the app is aimed at, or likely to attract, children under 13 (US) or under 16 (EU; the age varies by country). If so, check how you get parental consent. If not, say so in your terms and don't market to children.
 - **MAN-030** Marketing emails have a working unsubscribe link and your postal address. How to test: Send yourself each marketing email. Unsubscribe and confirm it works without logging in and that no more emails arrive. Check the footer shows a physical postal address.
 - **MAN-031** Users can delete their account and data themselves. How to test: Create a test account, add some data, then delete the account from inside the app. Confirm the data is gone from your database and from services you sent it to (email list, analytics), not just hidden.
+- **MAN-038** You have a written plan for a data breach, including who to tell. How to test: Write one page: how you'd notice a breach, how you'd stop it, which keys you'd rotate, which regulator you'd notify and how you'd contact affected users. Check you know where to file the report.
 
 ## Step 10: Write the report
 

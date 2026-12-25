@@ -1,4 +1,4 @@
-// Manual checklist MAN-001…031 (TRD §6.7). Data only: never affects the score.
+// Manual checklist MAN-001…038 (TRD §6.7). Data only: never affects the score.
 import type { ChecklistGroup, ChecklistItem, ChecklistLink } from "../types.js";
 
 const BREAK_IN = "Try to break in";
@@ -486,5 +486,89 @@ export const CHECKLIST: readonly ChecklistItem[] = [
         url: "https://support.google.com/googleplay/android-developer/answer/13327111",
       },
     ],
+  }),
+  item({
+    id: "MAN-032",
+    group: OPS,
+    title: "Two-factor login is on for your code, hosting, database, domain and email accounts",
+    howToTest:
+      "List every account that can change your app or reset its passwords: GitHub, hosting, database, domain registrar, payment provider and your email. Open each one's security settings and confirm two-factor login is on.",
+    why: "If one of these accounts is taken over, the protections inside your app don't help. Your email matters most, because it can reset the others.",
+    links: [
+      {
+        label: "OWASP Multifactor Authentication Cheat Sheet",
+        url: "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html",
+      },
+    ],
+  }),
+  item({
+    id: "MAN-033",
+    group: ABUSE,
+    title: "Payment webhooks verify the provider's signature",
+    howToTest:
+      "Send a made-up 'payment succeeded' request to your webhook URL without a valid signature. It should be rejected and nothing should be unlocked.",
+    why: "A webhook URL is public. Without the signature check, anyone who finds it can claim they paid.",
+    links: [{ label: "Stripe: webhooks", url: "https://docs.stripe.com/webhooks" }],
+  }),
+  item({
+    id: "MAN-034",
+    group: AUTH,
+    title: "Password reset links expire, work once, and don't reveal which emails have accounts",
+    howToTest:
+      "Request a reset for a real and a made-up email: the message should be identical. Use a real link, then try it again, and try one after its expiry time. Both should fail.",
+    why: "A reset link is a key to the account. One that can be reused or never expires lets someone in without the password.",
+    links: [
+      {
+        label: "OWASP Forgot Password Cheat Sheet",
+        url: "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html",
+      },
+    ],
+  }),
+  item({
+    id: "MAN-035",
+    group: OPS,
+    title: "You have restored a backup at least once",
+    howToTest:
+      "Restore your latest backup into a separate, empty project. Check that the tables, rows and uploaded files you expect are there, and write down how long it took.",
+    why: "A backup you've never restored may be incomplete or unusable, and you'd only find out after losing data.",
+    links: [
+      { label: "Supabase: database backups", url: "https://supabase.com/docs/guides/platform/backups" },
+    ],
+  }),
+  item({
+    id: "MAN-036",
+    group: BREAK_IN,
+    title: "If the app uses AI: can a prompt make it leak data or take actions?",
+    howToTest:
+      "Ask the AI to ignore its instructions, show its system prompt or another user's data. Then put instructions inside a document or web page it reads, and see whether it follows them. Skip this if the app has no AI features.",
+    why: "Text from users or web pages can override your instructions to the model, so what the model can reach must be limited by your code, not by the prompt.",
+    links: [
+      {
+        label: "OWASP LLM01:2025 Prompt Injection",
+        url: "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+      },
+    ],
+  }),
+  item({
+    id: "MAN-037",
+    group: BREAK_IN,
+    title: "If your server fetches URLs that users give it, internal addresses are blocked",
+    howToTest:
+      "Find features such as link previews, image import or webhooks that users set up. Give each one http://localhost, http://169.254.169.254 and a public URL that redirects to localhost. All should be refused. Skip this if your server never fetches user URLs.",
+    why: "Otherwise a user can make your server call private services, including the cloud metadata address that may hand out credentials.",
+    links: [
+      {
+        label: "OWASP SSRF Prevention Cheat Sheet",
+        url: "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html",
+      },
+    ],
+  }),
+  legal({
+    id: "MAN-038",
+    title: "You have a written plan for a data breach, including who to tell",
+    howToTest:
+      "Write one page: how you'd notice a breach, how you'd stop it, which keys you'd rotate, which regulator you'd notify and how you'd contact affected users. Check you know where to file the report.",
+    why: "Under GDPR you generally have 72 hours after becoming aware of a breach to notify the regulator, and serious cases must also be told to the people affected. There's little time to work it out then.",
+    links: [GDPR("Art. 33"), GDPR("Art. 34")],
   }),
 ];
