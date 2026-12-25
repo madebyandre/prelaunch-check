@@ -40,7 +40,7 @@ None of these are shipped to users.
 | prettier | 3.9.10 | MIT | Formatting | 2026-10-10 |
 | esbuild | 0.28.2 | MIT | Bundles the CLI into a single zero-dependency file | 2026-08-08 |
 | @types/node | 24.x | MIT | Node type definitions for the CLI | 2026-10-09 |
-| vite | 8.3.4 | MIT | Web app build tool (TRD §2) | 2026-10-08 |
+| vite | 8.3.8 | MIT | Web app build tool (TRD §2) | 2026-11-11 |
 | @vitejs/plugin-react | 6.1.2 | MIT | React support for Vite | 2026-10-05 |
 | @types/react, @types/react-dom | 19.3.0 | MIT | React type definitions | 2026-10-04 |
 | @playwright/test | 1.63.0 | Apache-2.0 | Web app end-to-end tests (TRD §2); pinned two weeks behind latest | 2026-09-04 |
