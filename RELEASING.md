@@ -26,5 +26,5 @@ Releases are published by `.github/workflows/release.yml` when a `v*` tag is pus
    git tag v0.2.0
    git push origin v0.2.0
    ```
-3. The Release workflow checks that the tag matches the version, runs lint, typecheck and tests, and publishes.
+3. The Release workflow checks that the tag matches the version, runs lint, typecheck, format check, unit and browser tests, a build and a scan of this repository, and then publishes.
 4. Check it from a clean folder: `npx prelaunch-check@0.2.0 --version`.

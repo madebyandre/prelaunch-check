@@ -11,7 +11,26 @@ permissions:
   contents: read
 
 jobs:
+  # A separate job, so browser tooling never runs with the publishing token.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run build -w apps/web
+      - run: npx playwright test
+        working-directory: apps/web
+
   publish:
+    needs: e2e
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -35,4 +54,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: npm run format:check
+      - run: npm run build
+      - run: node packages/cli/dist/index.js scan . --fail-on high --no-gitleaks --out "$RUNNER_TEMP/plc-report"
       - run: npm publish --workspace packages/cli
