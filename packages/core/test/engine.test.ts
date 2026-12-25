@@ -29,6 +29,13 @@ describe("runScan", () => {
     expect(report.coverage.rulesRun).toEqual(["TEST-000"]);
   });
 
+  it("refuses to give a verdict when no files were scanned", async () => {
+    await expect(scan({}, { rules: [testRule000] })).rejects.toThrow(/No files were scanned/);
+    await expect(
+      scan(files, { rules: [testRule000], config: resolveConfig({ ignorePaths: ["**"] }).config }),
+    ).rejects.toThrow(/No files were scanned.*ignorePaths/);
+  });
+
   it("skips always-ignored directories before reading them", async () => {
     const report = await scan(files, { rules: [testRule000] });
     expect(report.findings.map((x) => x.location.path)).not.toContain("node_modules/lib/index.js");
@@ -147,11 +154,43 @@ describe("runScan", () => {
   });
 
   it("caps coverage.filesSkipped at 200 entries but keeps the total", async () => {
-    const many: Record<string, string> = {};
+    const many: Record<string, string> = { "readme.txt": "hello" };
     for (let i = 0; i < 250; i++) many[`blob${String(i).padStart(3, "0")}.bin`] = "\u0000";
     const report = await scan(many, { rules: [testRule000] });
     expect(report.coverage.filesSkipped).toHaveLength(200);
     expect(report.coverage.filesSkippedTotal).toBe(250);
+  });
+
+  it("says how many files ignorePaths excluded, but not for the tool's own exclusions", async () => {
+    const byConfig = await scan(files, {
+      rules: [testRule000],
+      config: resolveConfig({ ignorePaths: ["src/**"] }).config,
+    });
+    expect(byConfig.coverage.notes).toContain(
+      '2 files were excluded by "ignorePaths" in your config and weren\'t checked.',
+    );
+    const byTool = await scan(files, { rules: [testRule000], excludePaths: ["src/**"] });
+    expect(byTool.findings).toEqual([]);
+    expect(byTool.coverage.notes).toEqual([]);
+  });
+
+  it("lists folders and files that couldn't be read", async () => {
+    const report = await scan(files, {
+      rules: [testRule000],
+      files: {
+        async *list() {
+          yield { path: "ok.ts", size: 1 };
+          yield { path: "secret.env", size: 1 };
+          yield { path: "locked", size: 0, unreadable: true };
+        },
+        readText: async (path: string) => (path === "ok.ts" ? "x" : null),
+      },
+    });
+    expect(report.coverage.filesSkipped).toEqual([
+      { path: "locked/", reason: "unreadable" },
+      { path: "secret.env", reason: "unreadable" },
+    ]);
+    expect(report.coverage.notes).toContain("Couldn't read, so not checked: locked/, secret.env.");
   });
 
   it("honours config ignorePaths globs", async () => {

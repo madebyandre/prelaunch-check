@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { validateReport } from "../src/lib/validate.js";
 import { safeHref } from "../src/lib/rules.js";
 import { applyDecisions, compare } from "../src/lib/report.js";
-import type { Report } from "@prelaunch-check/core";
+import { MemoryFileSource, resolveConfig, runScan, type Report } from "@prelaunch-check/core";
 
 function report(): Report {
   return {
@@ -73,6 +73,29 @@ describe("validateReport", () => {
     const bad = report() as unknown as { findings: Array<Record<string, unknown>> };
     bad.findings[0]!.severity = "apocalyptic";
     expect(validateReport(JSON.stringify(bad)).ok).toBe(false);
+  });
+  it("rejects a damaged report that would crash the report page", () => {
+    const damaged: Array<[string, unknown]> = [
+      ["coverage", {}],
+      ["coverage", { ...report().coverage, notes: "text" }],
+      ["coverage", { ...report().coverage, rulesSkipped: [null] }],
+      ["coverage", { ...report().coverage, online: undefined }],
+      ["summary", { ...report().summary, verdict: "fine" }],
+      ["generatedAt", 7],
+      ["endpoints", "none"],
+    ];
+    for (const [key, value] of damaged) {
+      const text = JSON.stringify({ ...report(), [key]: value });
+      expect(validateReport(text).ok, `${key}: ${JSON.stringify(value)}`).toBe(false);
+    }
+  });
+  it("accepts what a real scan produces", async () => {
+    const real = await runScan({
+      files: new MemoryFileSource({ "a.ts": "export {};" }),
+      config: resolveConfig({}).config,
+      toolVersion: "test",
+    });
+    expect(validateReport(JSON.stringify(real)).ok).toBe(true);
   });
   it("flags reports from a newer major version but still opens them", () => {
     const r = validateReport(JSON.stringify({ ...report(), schemaVersion: "2.0" }));

@@ -24,6 +24,7 @@ export class NodeFileSource implements FileSource {
     try {
       dir = await opendir(join(this.root, rel));
     } catch {
+      if (rel && !ignored) yield { path: rel, size: 0, unreadable: true };
       return;
     }
     const entries: Array<{ name: string; isDir: boolean; isFile: boolean }> = [];

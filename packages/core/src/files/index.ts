@@ -7,6 +7,8 @@ import { ignoredDirOf, normalisePath } from "./paths.js";
 export interface FileIndexOptions {
   maxFileSizeBytes: number;
   ignorePaths: string[];
+  /** Left out without a note: the tool's own output, not a gap in the user's project. */
+  excludePaths?: string[] | undefined;
   signal?: AbortSignal;
   onRead?: (done: number, total: number) => void;
 }
@@ -16,6 +18,8 @@ export interface BuiltFileIndex extends FileIndex {
   skipped: Array<{ path: string; reason: FileSkipReason }>;
   skippedTotal: number;
   scannedCount: number;
+  /** Files left out because of the user's ignorePaths. */
+  ignoredByConfigCount: number;
 }
 
 const BINARY_SNIFF = 8192;
@@ -27,6 +31,8 @@ export function throwIfAborted(signal?: AbortSignal): void {
 
 export async function buildFileIndex(source: FileSource, opts: FileIndexOptions): Promise<BuiltFileIndex> {
   const ignoreRes = opts.ignorePaths.map((g) => globToRegExp(g));
+  const excludeRes = (opts.excludePaths ?? []).map((g) => globToRegExp(g));
+  let ignoredByConfigCount = 0;
   const entries: FileEntry[] = [];
   const skipped: Array<{ path: string; reason: FileSkipReason }> = [];
   const ignoredDirs = new Set<string>();
@@ -44,7 +50,15 @@ export async function buildFileIndex(source: FileSource, opts: FileIndexOptions)
       skipped.push({ path, reason: "ignored_dir" });
       continue;
     }
-    if (ignoreRes.some((re) => re.test(path))) continue;
+    if (excludeRes.some((re) => re.test(path))) continue;
+    if (raw.unreadable) {
+      skipped.push({ path: `${path}/`, reason: "unreadable" });
+      continue;
+    }
+    if (ignoreRes.some((re) => re.test(path))) {
+      ignoredByConfigCount++;
+      continue;
+    }
     rawPaths.set(path, raw.path);
     entries.push({ path, size: raw.size });
   }
@@ -95,6 +109,7 @@ export async function buildFileIndex(source: FileSource, opts: FileIndexOptions)
     // The total counts every skipped file, not every collapsed directory entry.
     skippedTotal: skipped.length,
     scannedCount: texts.size,
+    ignoredByConfigCount,
     all: () => entries,
     glob(pattern) {
       let hit = globCache.get(pattern);

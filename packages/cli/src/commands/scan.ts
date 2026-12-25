@@ -2,6 +2,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, join, relative, resolve, sep } from "node:path";
 import {
   DEFAULT_RULES,
+  NothingScannedError,
   resolveConfig,
   runScan,
   SEVERITY_ORDER,
@@ -18,7 +19,7 @@ import { NodeFileSource } from "../sources/node-files.js";
 import { createOnlineServices, type OnlineStatus } from "../online/services.js";
 import { createGitleaksRule, gitleaksAvailable } from "../integrations/gitleaks.js";
 import { painter, renderSummary } from "../format/terminal.js";
-import { collectSite, normaliseTarget, type CollectOptions } from "../site/collect.js";
+import { collectSite, normaliseTarget, OffHostRedirect, type CollectOptions } from "../site/collect.js";
 import type { SiteSnapshot } from "@prelaunch-check/core";
 import { CONFIG_FILE } from "./init.js";
 import { VERSION, WEB_APP_URL } from "../version.js";
@@ -118,6 +119,10 @@ function notChecked(r: Report): string[] {
   if (reasons.get("SEC-006") === "missing_tool") out.push("git history (install gitleaks)");
   if ([...reasons.values()].includes("offline")) out.push("dependency vulnerabilities (online checks off)");
   if (r.coverage.online.osv === "failed") out.push("dependency vulnerabilities (OSV unreachable)");
+  const excluded = /^(\d+) files? (?:was|were) excluded/.exec(r.coverage.notes.join("\n"))?.[1];
+  if (excluded) out.push(`${excluded} ${excluded === "1" ? "file" : "files"} excluded by your config`);
+  const unreadable = r.coverage.filesSkipped.filter((f) => f.reason === "unreadable").length;
+  if (unreadable) out.push(`${unreadable} unreadable ${unreadable === 1 ? "path" : "paths"}`);
   for (const n of r.coverage.notes)
     if (n.startsWith("Supabase detected")) out.push("Supabase database rules (no migration files)");
   return out;
@@ -218,11 +223,12 @@ export async function runScanCommand(
     : { osv: "off", npmRegistry: "off" };
 
   // Don't scan our own previous reports.
+  const excludePaths: string[] = [];
   const outDir = resolve(io.cwd, flags.out);
   if (root) {
     const outRel = relative(root, outDir);
     if (outRel && !outRel.startsWith("..") && !outRel.startsWith(sep))
-      config.ignorePaths.push(`${outRel.split(sep).join("/")}/**`);
+      excludePaths.push(`${outRel.split(sep).join("/")}/**`);
   }
 
   // Live site: confirm ownership first (nothing is sent before), then collect.
@@ -238,6 +244,8 @@ export async function runScanCommand(
       onStage: stageLine,
       now: () => io.now(),
       ...siteOptions,
+    }).catch((e: unknown) => {
+      throw e instanceof OffHostRedirect ? new ScanError(e.message) : e;
     });
     if (io.isTTY && !flags.quiet) io.stderr("\r\x1b[2K");
     site = collected.snapshot;
@@ -268,12 +276,16 @@ export async function runScanCommand(
     ...(site ? { site, siteDurationMs } : {}),
     ...(baseline ? { baseline } : {}),
     config,
+    excludePaths,
     toolVersion: VERSION,
     now: io.now(),
     rules,
     capabilities: { gitleaks, git: true },
     ...(online && root ? { online: createOnlineServices(io.fetch, status), onlineStatus: status } : {}),
     onProgress: (p) => progress.update(p.stage, p.done, p.total),
+  }).catch((e: unknown) => {
+    progress.done();
+    throw e instanceof NothingScannedError ? new ScanError(e.message) : e;
   });
   progress.done();
 
@@ -331,7 +343,7 @@ export async function runScanCommand(
   if (!flags.quiet) {
     const first = report.findings.find((f) => f.status === "open" && f.severity !== "info");
     io.stdout(
-      ` Open it at ${WEB_APP_URL}#/open${first ? `  ·  Explain a rule: npx prelaunch-check explain ${first.ruleId}` : ""}\n`,
+      ` Open it at ${WEB_APP_URL}#/open${first ? `  ·  Explain a rule: prelaunch-check explain ${first.ruleId}` : ""}\n`,
     );
   }
   return exceedsThreshold(report, config.failOn) ? 1 : 0;

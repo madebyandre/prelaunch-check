@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { main } from "../src/main.js";
 import { NodeFileSource } from "../src/sources/node-files.js";
@@ -259,5 +259,41 @@ describe("NodeFileSource", () => {
     expect(await src.readText("../" + outside.split("/").pop() + "/secret.txt")).toBeNull();
     expect(await src.isGitTracked("a.txt")).toBeNull();
     expect(existsSync(join(dir, "linked"))).toBe(true);
+  });
+});
+
+describe("scan with nothing to read", () => {
+  it("exits 3 without a verdict or a report", async () => {
+    const dir = tempDir();
+    const io = makeIo({ cwd: dir });
+    expect(await main(["scan", ".", "--offline", "--no-gitleaks"], io)).toBe(3);
+    expect(io.err).toContain("No files were scanned");
+    expect(io.out).not.toMatch(/NO BLOCKING/);
+    expect(existsSync(join(dir, "prelaunch-check-report"))).toBe(false);
+  });
+});
+
+describe("scan coverage gaps", () => {
+  it("reports unreadable folders and config exclusions, not its own report folder", async () => {
+    const dir = tempDir();
+    writeFileSync(join(dir, "a.js"), "1\n");
+    writeFileSync(join(dir, "b.js"), "1\n");
+    mkdirSync(join(dir, "locked"));
+    writeFileSync(join(dir, "prelaunch-check.config.json"), JSON.stringify({ ignorePaths: ["b.js"] }));
+    mkdirSync(join(dir, "prelaunch-check-report"));
+    writeFileSync(join(dir, "prelaunch-check-report/old.json"), "{}");
+    chmodSync(join(dir, "locked"), 0o000);
+    const io = makeIo({ cwd: dir });
+    try {
+      await scan(io, ".", "--offline");
+    } finally {
+      chmodSync(join(dir, "locked"), 0o755);
+    }
+    expect(io.out).toContain("1 file excluded by your config");
+    expect(io.out).toContain("1 unreadable path");
+    const report = JSON.parse(
+      readFileSync(join(dir, "prelaunch-check-report/prelaunch-check-report.json"), "utf8"),
+    );
+    expect(report.coverage.filesSkipped).toContainEqual({ path: "locked/", reason: "unreadable" });
   });
 });

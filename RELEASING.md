@@ -4,6 +4,8 @@ Releases are published by `.github/workflows/release.yml` when a `v*` tag is pus
 
 ## One-time setup
 
+Before the first publish, restore the `npx` instructions (the package page shows the README): run `git revert` on the commit "docs: replace npx commands until the package is on npm".
+
 1. Create an account on https://www.npmjs.com and turn on two-factor authentication.
 2. Check the name is still free: `npm view prelaunch-check` should print `E404`.
 3. **First publish.** npm's docs describe adding a trusted publisher from the package's settings page, which implies the package must already exist. If npm doesn't let you add a trusted publisher for a new name, publish 0.1.0 once from your computer:
@@ -13,7 +15,7 @@ Releases are published by `.github/workflows/release.yml` when a `v*` tag is pus
    npm publish --workspace packages/cli
    ```
 4. On npmjs.com, open the package → **Settings** → **Trusted Publisher** → GitHub Actions, and enter:
-   - Organization or user: `andreacasonato`
+   - Organization or user: `madebyandre`
    - Repository: `prelaunch-check`
    - Workflow filename: `release.yml`
 5. Optional: in the same settings, require two-factor authentication and disallow token publishing, so only the workflow can publish.
@@ -26,5 +28,5 @@ Releases are published by `.github/workflows/release.yml` when a `v*` tag is pus
    git tag v0.2.0
    git push origin v0.2.0
    ```
-3. The Release workflow checks that the tag matches the version, runs lint, typecheck and tests, and publishes.
+3. The Release workflow checks that the tag matches the version, runs lint, typecheck, format check, unit and browser tests, a build and a scan of this repository, and then publishes.
 4. Check it from a clean folder: `npx prelaunch-check@0.2.0 --version`.

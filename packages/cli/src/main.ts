@@ -34,7 +34,7 @@ Scan options
   --no-color                 Plain output (also honours NO_COLOR)
 
 Exit codes: 0 no findings at or above --fail-on · 1 findings · 2 usage error · 3 scan error
-Docs: https://github.com/andreacasonato/prelaunch-check
+Docs: https://github.com/madebyandre/prelaunch-check
 `;
 
 export async function main(argv: string[], io: Io): Promise<number> {
@@ -136,7 +136,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
       return 3;
     }
     io.stderr(
-      `The scan stopped unexpectedly: ${(e as Error).message}\nPlease report this at https://github.com/andreacasonato/prelaunch-check/issues\n`,
+      `The scan stopped unexpectedly: ${(e as Error).message}\nPlease report this at https://github.com/madebyandre/prelaunch-check/issues\n`,
     );
     return 3;
   }

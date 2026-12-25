@@ -9,6 +9,7 @@ const SEVERITIES = ["critical", "high", "medium", "low", "info"];
 const CONFIDENCES = ["high", "medium", "low"];
 const STATUSES = ["open", "accepted_risk", "false_positive"];
 const CATEGORIES = ["secrets", "data", "web", "deps", "code", "config"];
+const VERDICTS = ["blocked", "needs_attention", "no_blocking"];
 export const MAX_REPORT_BYTES = 25 * 1024 * 1024;
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -38,6 +39,20 @@ function validFinding(f: unknown): f is Finding {
   );
 }
 
+const listOf = (v: unknown, item: (x: unknown) => boolean) => Array.isArray(v) && v.every(item);
+
+/** Everything the report page reads from `coverage`. */
+function validCoverage(c: unknown): boolean {
+  return (
+    isObj(c) &&
+    isObj(c.online) &&
+    listOf(c.rulesSkipped, isObj) &&
+    listOf(c.filesSkipped, isObj) &&
+    listOf(c.errors, isObj) &&
+    listOf(c.notes, isStr)
+  );
+}
+
 export function validateReport(text: string): OpenResult {
   let data: unknown;
   try {
@@ -53,9 +68,12 @@ export function validateReport(text: string): OpenResult {
   if (
     !isObj(summary) ||
     !isObj(summary.counts) ||
+    !VERDICTS.includes(summary.verdict as string) ||
     typeof summary.score !== "number" ||
     !Array.isArray(data.findings) ||
-    !isObj(data.coverage) ||
+    !validCoverage(data.coverage) ||
+    !isStr(data.generatedAt) ||
+    !(data.endpoints === undefined || listOf(data.endpoints, isObj)) ||
     !isObj(data.target) ||
     !isObj(data.profile)
   ) {

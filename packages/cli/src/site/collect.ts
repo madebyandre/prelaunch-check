@@ -17,6 +17,20 @@ import { USER_AGENT, VERSION } from "../version.js";
 
 export class BudgetExceeded extends Error {}
 
+/** The page redirected to a host the user didn't confirm, so nothing was sent there. */
+export class OffHostRedirect extends Error {
+  constructor(from: URL, to: URL) {
+    super(
+      `${from.host} redirects to ${to.host}, a different host. Nothing was sent to ${to.host}.\n` +
+        `If you own it or are allowed to test it, scan it with: --url ${to.origin}\n` +
+        `Otherwise, scan a page on ${from.host} that doesn't redirect.`,
+    );
+  }
+}
+
+/** example.com and www.example.com count as one host; the port and scheme may differ. */
+const bareHost = (u: URL) => u.hostname.replace(/^www\./, "");
+
 export interface CollectOptions {
   fetch: typeof fetch;
   /** TLS inspection; injectable for tests. Returns undefined to skip (e.g. http:// loopback targets). */
@@ -181,7 +195,7 @@ export async function collectSite(target: URL, opts: CollectOptions): Promise<Co
       }
     });
 
-  /** Follows redirects by hand (≤ 5 hops), recording each hop. Stays on http(s). */
+  /** Follows redirects by hand (≤ 5 hops), recording each hop. Stays on http(s) and the same host. */
   const follow = async (
     start: URL,
   ): Promise<{ final: HttpExchange; chain: string[]; first: HttpExchange }> => {
@@ -194,6 +208,7 @@ export async function collectSite(target: URL, opts: CollectOptions): Promise<Co
       if (!r || r.status < 300 || r.status >= 400 || !r.redirectedTo) break;
       const next = new URL(r.redirectedTo);
       if (next.protocol !== "https:" && next.protocol !== "http:") break;
+      if (bareHost(next) !== bareHost(start)) throw new OffHostRedirect(start, next);
       url = next;
       chain.push(url.href);
       ex = await get(url);

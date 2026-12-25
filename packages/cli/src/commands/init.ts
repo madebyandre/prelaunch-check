@@ -54,6 +54,6 @@ export async function runInit(io: Io): Promise<number> {
       io.stdout("Tip: add prelaunch-check-report/ to .gitignore so reports aren't committed.\n");
     }
   }
-  io.stdout("\nNext: run `npx prelaunch-check scan .` in this folder.\n");
+  io.stdout("\nNext: run `prelaunch-check scan .` in this folder.\n");
   return 0;
 }

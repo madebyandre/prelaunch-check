@@ -44,6 +44,8 @@ export interface ScanInput {
   site?: SiteSnapshot;
   online?: OnlineServices;
   config: ResolvedConfig;
+  /** Globs the front end leaves out itself (the CLI's report folder); not reported as a gap. */
+  excludePaths?: string[];
   toolVersion: string;
   now?: Date;
   /** Rules to run. Defaults to the built-in registry. Front ends may append their own (e.g. SEC-006 in the CLI). */
@@ -58,6 +60,16 @@ export interface ScanInput {
   siteDurationMs?: number;
   onProgress?: (p: ScanProgress) => void;
   signal?: AbortSignal;
+}
+
+/** A folder scan that read nothing has no result: a verdict would look like a pass. */
+export class NothingScannedError extends Error {
+  constructor(hasIgnorePaths: boolean) {
+    super(
+      "No files were scanned. Check that you picked your project's folder and that it can be read." +
+        (hasIgnorePaths ? ' "ignorePaths" in your config may be excluding everything.' : ""),
+    );
+  }
 }
 
 const STAGE_ORDER: Category[] = ["secrets", "data", "deps", "code", "config", "web"];
@@ -113,9 +125,11 @@ export async function runScan(input: ScanInput): Promise<Report> {
     files = await buildFileIndex(input.files, {
       maxFileSizeBytes: config.maxFileSizeBytes,
       ignorePaths: config.ignorePaths,
+      excludePaths: input.excludePaths,
       signal,
       onRead: (done, total) => progress({ stage: "reading", done, total }),
     });
+    if (files.scannedCount === 0) throw new NothingScannedError(config.ignorePaths.length > 0);
   }
   throwIfAborted(signal);
 
@@ -239,6 +253,16 @@ export async function runScan(input: ScanInput): Promise<Report> {
 
   // 8. Coverage + checklist
   const notes: string[] = [];
+  const excluded = files?.ignoredByConfigCount ?? 0;
+  if (excluded)
+    notes.push(
+      `${excluded} ${excluded === 1 ? "file was" : "files were"} excluded by "ignorePaths" in your config and weren't checked.`,
+    );
+  const unreadable = files?.skipped.filter((f) => f.reason === "unreadable").map((f) => f.path) ?? [];
+  if (unreadable.length) {
+    const more = unreadable.length > 5 ? ` and ${unreadable.length - 5} more` : "";
+    notes.push(`Couldn't read, so not checked: ${unreadable.slice(0, 5).join(", ")}${more}.`);
+  }
   if (profile.backends.includes("supabase") && !profile.supabaseMigrationsFound) {
     notes.push(
       "Supabase detected but no migration files found, so we couldn't check your database rules. Tables created in the dashboard aren't visible to a folder scan.",
