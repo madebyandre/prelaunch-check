@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { scan, FIXED_NOW } from "./helpers.js";
 import { testRule000 } from "../src/rules/test/TEST-000.js";
+import { CHECKLIST } from "../src/checklist/items.js";
 import { resolveConfig } from "../src/config.js";
 import type { Rule } from "../src/types.js";
 import { SK_LIVE } from "./fake-secrets.js";
@@ -293,5 +294,15 @@ describe("runScan", () => {
     const ctrl = new AbortController();
     ctrl.abort();
     await expect(scan(files, { rules: [testRule000], signal: ctrl.signal })).rejects.toThrow(/abort/i);
+  });
+});
+
+describe("checklist sources", () => {
+  it("gives every item a public https page to read", () => {
+    for (const item of CHECKLIST) {
+      expect(item.links?.length, item.id).toBeGreaterThan(0);
+      for (const link of item.links!) expect(link.url, item.id).toMatch(/^https:\/\//);
+      expect(item.source, item.id).not.toContain("Creating a Secure App");
+    }
   });
 });
