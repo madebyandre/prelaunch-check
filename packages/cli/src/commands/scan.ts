@@ -119,6 +119,10 @@ function notChecked(r: Report): string[] {
   if (reasons.get("SEC-006") === "missing_tool") out.push("git history (install gitleaks)");
   if ([...reasons.values()].includes("offline")) out.push("dependency vulnerabilities (online checks off)");
   if (r.coverage.online.osv === "failed") out.push("dependency vulnerabilities (OSV unreachable)");
+  const excluded = /^(\d+) files? (?:was|were) excluded/.exec(r.coverage.notes.join("\n"))?.[1];
+  if (excluded) out.push(`${excluded} ${excluded === "1" ? "file" : "files"} excluded by your config`);
+  const unreadable = r.coverage.filesSkipped.filter((f) => f.reason === "unreadable").length;
+  if (unreadable) out.push(`${unreadable} unreadable ${unreadable === 1 ? "path" : "paths"}`);
   for (const n of r.coverage.notes)
     if (n.startsWith("Supabase detected")) out.push("Supabase database rules (no migration files)");
   return out;
@@ -219,11 +223,12 @@ export async function runScanCommand(
     : { osv: "off", npmRegistry: "off" };
 
   // Don't scan our own previous reports.
+  const excludePaths: string[] = [];
   const outDir = resolve(io.cwd, flags.out);
   if (root) {
     const outRel = relative(root, outDir);
     if (outRel && !outRel.startsWith("..") && !outRel.startsWith(sep))
-      config.ignorePaths.push(`${outRel.split(sep).join("/")}/**`);
+      excludePaths.push(`${outRel.split(sep).join("/")}/**`);
   }
 
   // Live site: confirm ownership first (nothing is sent before), then collect.
@@ -271,6 +276,7 @@ export async function runScanCommand(
     ...(site ? { site, siteDurationMs } : {}),
     ...(baseline ? { baseline } : {}),
     config,
+    excludePaths,
     toolVersion: VERSION,
     now: io.now(),
     rules,

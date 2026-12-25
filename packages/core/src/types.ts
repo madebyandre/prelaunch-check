@@ -38,6 +38,8 @@ export interface Rule {
 export interface FileEntry {
   path: string;
   size: number;
+  /** A folder that couldn't be listed, so nothing inside it was seen. */
+  unreadable?: boolean;
 }
 
 export interface FileSource {
