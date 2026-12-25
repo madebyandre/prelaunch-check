@@ -158,6 +158,55 @@ describe("collector", () => {
     expect(seen.length).toBeLessThanOrEqual(40);
   });
 
+  it("stops at a redirect to another host and sends that host nothing", async () => {
+    let otherRequests = 0;
+    const other = await serve((_req, res) => {
+      otherRequests++;
+      res.end("<!doctype html>");
+    });
+    const elsewhere = other.replace("127.0.0.1", "localhost") + "login";
+    const url = await serve((_req, res) => {
+      res.writeHead(302, { location: elsewhere });
+      res.end();
+    });
+    await expect(collectSite(normaliseTarget(url), { fetch })).rejects.toThrow(
+      /redirects to .*localhost.*different host/,
+    );
+    expect(otherRequests).toBe(0);
+  });
+
+  it("follows a redirect that stays on the same host", async () => {
+    const url = await serve((req, res) => {
+      if (req.url === "/") {
+        res.writeHead(302, { location: "/home" });
+        return res.end();
+      }
+      res.writeHead(req.url === "/home" ? 200 : 404, { "content-type": "text/html" });
+      res.end("<!doctype html><title>Home</title>");
+    });
+    const { snapshot } = await collectSite(normaliseTarget(url), { fetch });
+    expect(snapshot.target).toBe(`${url}home`);
+  });
+
+  it("treats a domain and its www. form as the same host", async () => {
+    const asked: string[] = [];
+    const fakeFetch = (async (input: URL) => {
+      asked.push(input.host);
+      return input.host === "example.com"
+        ? new Response(null, {
+            status: 301,
+            headers: { location: `https://www.example.com${input.pathname}` },
+          })
+        : new Response("<!doctype html>", { status: 200 });
+    }) as unknown as typeof fetch;
+    const { snapshot } = await collectSite(normaliseTarget("example.com"), {
+      fetch: fakeFetch,
+      tls: async () => ({ error: "skipped" }),
+    });
+    expect(snapshot.target).toBe("https://www.example.com/");
+    expect(asked).toContain("www.example.com");
+  });
+
   it("records an unreachable site as errors instead of throwing", async () => {
     const url = await serve(badSite);
     await new Promise((r) => servers.pop()!.close(r));
@@ -205,6 +254,17 @@ describe("scan --url", () => {
     const io = makeIo({ cwd: tempDir(), fetch });
     expect(await main(["scan", "--url", url, "--yes-i-am-authorized"], io)).toBe(3);
     expect(io.err).toContain("Couldn't reach");
+  });
+
+  it("exits 3 and names the other host when the site redirects away", async () => {
+    const url = await serve((_req, res) => {
+      res.writeHead(302, { location: "https://login.example.net/start" });
+      res.end();
+    });
+    const io = makeIo({ cwd: tempDir(), fetch });
+    expect(await main(["scan", "--url", url, "--yes-i-am-authorized"], io)).toBe(3);
+    expect(io.err).toContain("--url https://login.example.net");
+    expect(io.fetchCalls.some((u) => u.includes("login.example.net"))).toBe(false);
   });
 
   it("rejects non-http URLs as a usage error", async () => {

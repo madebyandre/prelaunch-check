@@ -18,7 +18,7 @@ import { NodeFileSource } from "../sources/node-files.js";
 import { createOnlineServices, type OnlineStatus } from "../online/services.js";
 import { createGitleaksRule, gitleaksAvailable } from "../integrations/gitleaks.js";
 import { painter, renderSummary } from "../format/terminal.js";
-import { collectSite, normaliseTarget, type CollectOptions } from "../site/collect.js";
+import { collectSite, normaliseTarget, OffHostRedirect, type CollectOptions } from "../site/collect.js";
 import type { SiteSnapshot } from "@prelaunch-check/core";
 import { CONFIG_FILE } from "./init.js";
 import { VERSION, WEB_APP_URL } from "../version.js";
@@ -238,6 +238,8 @@ export async function runScanCommand(
       onStage: stageLine,
       now: () => io.now(),
       ...siteOptions,
+    }).catch((e: unknown) => {
+      throw e instanceof OffHostRedirect ? new ScanError(e.message) : e;
     });
     if (io.isTTY && !flags.quiet) io.stderr("\r\x1b[2K");
     site = collected.snapshot;
