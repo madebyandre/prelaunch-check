@@ -8,7 +8,7 @@ This is a ready-made prompt for an AI coding agent (Claude Code, Cursor, Windsur
 2. Copy everything below the line and paste it as one message.
 3. Read the report it writes. Approve fixes one at a time.
 
-**Good to know:** an AI agent reads your code with judgement, so it can miss things or report things that aren't problems. For a repeatable, rule-based scan that never sends your code anywhere, also run `npx prelaunch-check scan .` (see the README). Never paste real secret keys into a chat. If one has already been shared anywhere, rotate it.
+**Good to know:** an AI agent reads your code with judgement, so it can miss things or report things that aren't problems. For a repeatable, rule-based scan that never sends your code anywhere, also run the Prelaunch Check scanner (see its README). Never paste real secret keys into a chat. If one has already been shared anywhere, rotate it.
 
 ---
 

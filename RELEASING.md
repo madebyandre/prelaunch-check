@@ -4,6 +4,8 @@ Releases are published by `.github/workflows/release.yml` when a `v*` tag is pus
 
 ## One-time setup
 
+Before the first publish, restore the `npx` instructions (the package page shows the README): run `git revert` on the commit "docs: replace npx commands until the package is on npm".
+
 1. Create an account on https://www.npmjs.com and turn on two-factor authentication.
 2. Check the name is still free: `npm view prelaunch-check` should print `E404`.
 3. **First publish.** npm's docs describe adding a trusted publisher from the package's settings page, which implies the package must already exist. If npm doesn't let you add a trusted publisher for a new name, publish 0.1.0 once from your computer:

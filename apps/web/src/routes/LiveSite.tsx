@@ -2,8 +2,8 @@
 import { CopyButton } from "../components/CopyButton";
 
 const CMDS = [
-  "npx prelaunch-check scan . --url https://your-app.com",
-  "npx prelaunch-check scan --url https://your-app.com",
+  "node packages/cli/dist/index.js scan /path/to/your/project --url https://your-app.com",
+  "node packages/cli/dist/index.js scan --url https://your-app.com",
 ];
 
 export function LiveSite() {
@@ -12,7 +12,7 @@ export function LiveSite() {
       <h1>Scan a live site</h1>
       <p>
         Browsers don't let one website read another website's security headers, so live-site checks run from
-        your computer with the command-line tool. You need Node.js installed (see the{" "}
+        your computer with the command-line tool. It isn't on npm yet, so download and build it first (see the{" "}
         <a href="https://github.com/madebyandre/prelaunch-check#quick-start-about-5-minutes-no-experience-needed">
           quick start
         </a>

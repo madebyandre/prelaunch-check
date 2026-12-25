@@ -343,7 +343,7 @@ export async function runScanCommand(
   if (!flags.quiet) {
     const first = report.findings.find((f) => f.status === "open" && f.severity !== "info");
     io.stdout(
-      ` Open it at ${WEB_APP_URL}#/open${first ? `  ·  Explain a rule: npx prelaunch-check explain ${first.ruleId}` : ""}\n`,
+      ` Open it at ${WEB_APP_URL}#/open${first ? `  ·  Explain a rule: prelaunch-check explain ${first.ruleId}` : ""}\n`,
     );
   }
   return exceedsThreshold(report, config.failOn) ? 1 : 0;
