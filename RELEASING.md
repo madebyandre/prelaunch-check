@@ -13,7 +13,7 @@ Releases are published by `.github/workflows/release.yml` when a `v*` tag is pus
    npm publish --workspace packages/cli
    ```
 4. On npmjs.com, open the package → **Settings** → **Trusted Publisher** → GitHub Actions, and enter:
-   - Organization or user: `andreacasonato`
+   - Organization or user: `madebyandre`
    - Repository: `prelaunch-check`
    - Workflow filename: `release.yml`
 5. Optional: in the same settings, require two-factor authentication and disallow token publishing, so only the workflow can publish.

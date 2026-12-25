@@ -30,4 +30,4 @@ export const OWASP_2025: Record<string, string> = {
   A09: "Security Logging and Alerting Failures",
 };
 
-export const REPO_URL = "https://github.com/andreacasonato/prelaunch-check";
+export const REPO_URL = "https://github.com/madebyandre/prelaunch-check";

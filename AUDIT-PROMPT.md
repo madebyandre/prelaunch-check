@@ -1,6 +1,6 @@
 # Prelaunch security audit prompt
 
-This is a ready-made prompt for an AI coding agent (Claude Code, Cursor, Windsurf, Copilot Chat and similar). It walks the agent through the same checks that [Prelaunch Check](https://github.com/andreacasonato/prelaunch-check) runs, without installing anything.
+This is a ready-made prompt for an AI coding agent (Claude Code, Cursor, Windsurf, Copilot Chat and similar). It walks the agent through the same checks that [Prelaunch Check](https://github.com/madebyandre/prelaunch-check) runs, without installing anything.
 
 **How to use it**
 

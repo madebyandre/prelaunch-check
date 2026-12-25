@@ -14,7 +14,7 @@ Prelaunch Check reads your project folder and tells you, in plain English, what 
 
 ## The easiest way: in your browser
 
-Open **https://andreacasonato.github.io/prelaunch-check/**, click **Scan a project folder**, and pick your project's folder. That's it.
+Open **https://madebyandre.github.io/prelaunch-check/**, click **Scan a project folder**, and pick your project's folder. That's it.
 
 - The scan runs inside the page. **Your files are not uploaded**: your browser may say "upload", but nothing leaves your computer.
 - It works in current Chrome, Edge, Firefox and Safari, with nothing to install.
@@ -239,7 +239,7 @@ Use this before the first npm release, or if you want to try the latest changes.
 2. In a terminal, run these one at a time:
 
    ```sh
-   git clone https://github.com/andreacasonato/prelaunch-check.git
+   git clone https://github.com/madebyandre/prelaunch-check.git
    cd prelaunch-check
    npm ci
    npm run build
@@ -261,7 +261,7 @@ Use this before the first npm release, or if you want to try the latest changes.
 | `Unsupported engine` or a syntax error | Your Node.js is too old. Install the current LTS version. |
 | "Dependency check skipped: couldn't reach api.osv.dev" | You're offline or behind a firewall. Everything else still ran. Add `--offline` to hide the message. |
 | "Supabase detected but no migration files found" | Your tables were created in the Supabase dashboard, so their access rules aren't in your project files. Export them with `supabase db pull` and scan again. |
-| A finding is wrong | Record it in the config file with a reason, and please [open an issue](https://github.com/andreacasonato/prelaunch-check/issues) labelled `false-positive` with a made-up example (never real code or keys). |
+| A finding is wrong | Record it in the config file with a reason, and please [open an issue](https://github.com/madebyandre/prelaunch-check/issues) labelled `false-positive` with a made-up example (never real code or keys). |
 
 ## Prefer to ask your AI coding tool?
 

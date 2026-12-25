@@ -7,11 +7,11 @@
   "author": "Andrea Casonato",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/andreacasonato/prelaunch-check.git",
+    "url": "git+https://github.com/madebyandre/prelaunch-check.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://github.com/andreacasonato/prelaunch-check#readme",
-  "bugs": "https://github.com/andreacasonato/prelaunch-check/issues",
+  "homepage": "https://github.com/madebyandre/prelaunch-check#readme",
+  "bugs": "https://github.com/madebyandre/prelaunch-check/issues",
   "keywords": [
     "security",
     "scanner",

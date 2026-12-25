@@ -13,7 +13,7 @@ export function LiveSite() {
       <p>
         Browsers don't let one website read another website's security headers, so live-site checks run from
         your computer with the command-line tool. You need Node.js installed (see the{" "}
-        <a href="https://github.com/andreacasonato/prelaunch-check#quick-start-about-5-minutes-no-experience-needed">
+        <a href="https://github.com/madebyandre/prelaunch-check#quick-start-about-5-minutes-no-experience-needed">
           quick start
         </a>
         ).
