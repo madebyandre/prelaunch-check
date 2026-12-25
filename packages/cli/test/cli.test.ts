@@ -261,3 +261,14 @@ describe("NodeFileSource", () => {
     expect(existsSync(join(dir, "linked"))).toBe(true);
   });
 });
+
+describe("scan with nothing to read", () => {
+  it("exits 3 without a verdict or a report", async () => {
+    const dir = tempDir();
+    const io = makeIo({ cwd: dir });
+    expect(await main(["scan", ".", "--offline", "--no-gitleaks"], io)).toBe(3);
+    expect(io.err).toContain("No files were scanned");
+    expect(io.out).not.toMatch(/NO BLOCKING/);
+    expect(existsSync(join(dir, "prelaunch-check-report"))).toBe(false);
+  });
+});

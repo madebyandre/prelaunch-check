@@ -2,6 +2,7 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, join, relative, resolve, sep } from "node:path";
 import {
   DEFAULT_RULES,
+  NothingScannedError,
   resolveConfig,
   runScan,
   SEVERITY_ORDER,
@@ -276,6 +277,9 @@ export async function runScanCommand(
     capabilities: { gitleaks, git: true },
     ...(online && root ? { online: createOnlineServices(io.fetch, status), onlineStatus: status } : {}),
     onProgress: (p) => progress.update(p.stage, p.done, p.total),
+  }).catch((e: unknown) => {
+    progress.done();
+    throw e instanceof NothingScannedError ? new ScanError(e.message) : e;
   });
   progress.done();
 

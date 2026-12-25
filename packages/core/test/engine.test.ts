@@ -29,6 +29,13 @@ describe("runScan", () => {
     expect(report.coverage.rulesRun).toEqual(["TEST-000"]);
   });
 
+  it("refuses to give a verdict when no files were scanned", async () => {
+    await expect(scan({}, { rules: [testRule000] })).rejects.toThrow(/No files were scanned/);
+    await expect(
+      scan(files, { rules: [testRule000], config: resolveConfig({ ignorePaths: ["**"] }).config }),
+    ).rejects.toThrow(/No files were scanned.*ignorePaths/);
+  });
+
   it("skips always-ignored directories before reading them", async () => {
     const report = await scan(files, { rules: [testRule000] });
     expect(report.findings.map((x) => x.location.path)).not.toContain("node_modules/lib/index.js");
@@ -147,7 +154,7 @@ describe("runScan", () => {
   });
 
   it("caps coverage.filesSkipped at 200 entries but keeps the total", async () => {
-    const many: Record<string, string> = {};
+    const many: Record<string, string> = { "readme.txt": "hello" };
     for (let i = 0; i < 250; i++) many[`blob${String(i).padStart(3, "0")}.bin`] = "\u0000";
     const report = await scan(many, { rules: [testRule000] });
     expect(report.coverage.filesSkipped).toHaveLength(200);

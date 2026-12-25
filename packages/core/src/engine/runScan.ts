@@ -60,6 +60,16 @@ export interface ScanInput {
   signal?: AbortSignal;
 }
 
+/** A folder scan that read nothing has no result: a verdict would look like a pass. */
+export class NothingScannedError extends Error {
+  constructor(hasIgnorePaths: boolean) {
+    super(
+      "No files were scanned. Check that you picked your project's folder and that it can be read." +
+        (hasIgnorePaths ? ' "ignorePaths" in your config may be excluding everything.' : ""),
+    );
+  }
+}
+
 const STAGE_ORDER: Category[] = ["secrets", "data", "deps", "code", "config", "web"];
 const MAX_SKIPPED_ENTRIES = 200;
 const MAX_ERROR_LENGTH = 300;
@@ -116,6 +126,7 @@ export async function runScan(input: ScanInput): Promise<Report> {
       signal,
       onRead: (done, total) => progress({ stage: "reading", done, total }),
     });
+    if (files.scannedCount === 0) throw new NothingScannedError(config.ignorePaths.length > 0);
   }
   throwIfAborted(signal);
 

@@ -6,7 +6,13 @@ export * from "./copy.js";
 export { redact, redactAll } from "./redact.js";
 export { computeFingerprintKey, normaliseUrl, sha256Hex } from "./fingerprint.js";
 export { computeScore, computeVerdict, computeCounts, countsTowardScore, WEIGHTS } from "./score.js";
-export { runScan, type ScanInput, type ScanProgress, type ScanStage } from "./engine/runScan.js";
+export {
+  runScan,
+  NothingScannedError,
+  type ScanInput,
+  type ScanProgress,
+  type ScanStage,
+} from "./engine/runScan.js";
 export { compareFindings, SEVERITY_ORDER, CATEGORY_ORDER, CONFIDENCE_ORDER } from "./engine/sort.js";
 export { MemoryFileSource } from "./sources/memory.js";
 export { ALWAYS_IGNORED_DIRS, ignoredDirOf, isIgnoredDir, normalisePath } from "./files/paths.js";
